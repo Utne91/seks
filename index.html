@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seksualitet og Helse - Interaktive Oppdrag</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #f8fafc; overflow-x: hidden; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Chat Simulator Styles */
+        .chat-bubble { max-width: 80%; padding: 12px 16px; border-radius: 20px; margin-bottom: 12px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .chat-friend { background-color: #e2e8f0; color: #1e293b; border-bottom-left-radius: 4px; align-self: flex-start; }
+        .chat-user { background-color: #4f46e5; color: white; border-bottom-right-radius: 4px; align-self: flex-end; }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        
+        /* Body Explorer Styles */
+        .body-zone { transition: all 0.3s; cursor: pointer; }
+        .body-zone:hover { transform: scale(1.1); filter: brightness(1.2); }
+        .pulse-anim { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(79, 70, 229, 0); } 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); } }
+
+        /* Clinic Styles */
+        .clinic-card { cursor: pointer; transition: all 0.2s; }
+        .clinic-card:hover { border-color: #6366f1; background-color: #eef2ff; }
+        .clinic-card.active { border-color: #4f46e5; background-color: #e0e7ff; box-shadow: inset 0 0 0 2px #4f46e5; }
+
+        /* Hide scrollbar for chat & clinic */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <header class="bg-indigo-600 shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white cursor-pointer flex items-center" onclick="showHome()">
+                <i class="fa-solid fa-bolt mr-3 text-indigo-300"></i> Action! Kropp & Sjel
+            </h1>
+            <button onclick="showPortfolio()" class="bg-indigo-800 text-white px-4 py-2 rounded-full font-bold hover:bg-indigo-900 transition shadow-sm text-sm flex items-center">
+                <i class="fa-solid fa-clipboard-list mr-2"></i> Mitt Notat
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        
+        <!-- Velkomstvisning (Startskjerm) -->
+        <div id="welcome-view" class="fade-in max-w-lg mx-auto mt-12 bg-white rounded-3xl shadow-xl border border-slate-100 p-8 sm:p-12 text-center">
+            <div class="w-20 h-20 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-4xl mx-auto mb-6 shadow-inner">
+                <i class="fa-solid fa-face-smile-wink"></i>
+            </div>
+            <h2 class="text-3xl font-extrabold text-slate-800 mb-4">Velkommen!</h2>
+            <p class="text-slate-600 mb-8 leading-relaxed">Før vi starter oppdragene, hva heter du? Dette gjør at chattene blir mer realistiske og notatet ditt blir personlig.</p>
+            <input type="text" id="user-name-input" placeholder="Skriv fornavnet ditt her..." class="w-full p-4 mb-6 border-2 border-slate-200 rounded-xl focus:ring-0 focus:border-indigo-500 outline-none text-center text-lg font-bold text-slate-700 transition" onkeypress="if(event.key === 'Enter') startApp()">
+            <button id="start-app-btn" onclick="startApp()" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl shadow-md hover:bg-indigo-700 transition text-lg flex items-center justify-center">
+                Start reisen <i class="fa-solid fa-rocket ml-2"></i>
+            </button>
+        </div>
+
+        <!-- Hovedvisning -->
+        <div id="home-view" class="hidden fade-in">
+            <div class="mb-8 text-center">
+                <h2 class="text-3xl font-extrabold text-slate-800 mb-2">Ikke mer vanlig lesing! 🎮</h2>
+                <p class="text-slate-600 max-w-2xl mx-auto">Velg et interaktivt oppdrag under. Vær en god venn i chatten, lek helsesykepleier, eller test kunnskapene dine til slutt.</p>
+            </div>
+
+            <div id="card-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Kort genereres via JS -->
+            </div>
+        </div>
+
+        <!-- Aktivitetsvisning -->
+        <div id="activity-view" class="hidden fade-in max-w-4xl mx-auto bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden mt-4">
+            <div class="bg-slate-50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+                <button onclick="showHome()" class="text-slate-500 hover:text-indigo-600 font-bold transition">
+                    <i class="fa-solid fa-chevron-left mr-2"></i> Avbryt
+                </button>
+                <span id="activity-type-badge" class="bg-indigo-100 text-indigo-700 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest">Type</span>
+            </div>
+            
+            <div class="p-4 sm:p-8 relative min-h-[500px] flex flex-col">
+                <h2 id="activity-title" class="text-2xl font-extrabold mb-6 text-slate-800 text-center"></h2>
+                
+                <!-- Container for de ulike interaktive modulene -->
+                <div id="activity-content-container" class="flex-grow flex flex-col justify-center items-center w-full">
+                    <!-- Innhold injiseres her -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Porteføljevisning (Innlevering) -->
+        <div id="portfolio-view" class="hidden fade-in max-w-4xl mx-auto bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden mt-4">
+            <div class="bg-slate-50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+                <button onclick="showHome()" class="text-slate-500 hover:text-indigo-600 font-bold transition">
+                    <i class="fa-solid fa-chevron-left mr-2"></i> Tilbake til oppdrag
+                </button>
+                <span class="bg-indigo-100 text-indigo-700 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest">Innlevering</span>
+            </div>
+            <div class="p-6 sm:p-10">
+                <h2 class="text-2xl font-extrabold mb-2 text-slate-800 text-center">Ditt arbeidsnotat 📝</h2>
+                <p class="text-slate-600 text-center mb-8">Her lagres automatisk alt du gjør. Kopier teksten under og lim den inn i Teams, Canvas eller Skolestudio der læreren din har bedt om det.</p>
+                <div class="relative">
+                    <textarea id="portfolio-text" readonly class="w-full h-96 p-5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none font-mono text-sm text-slate-800 mb-4 resize-none leading-relaxed shadow-inner no-scrollbar"></textarea>
+                    <button onclick="copyPortfolio()" class="absolute top-4 right-4 bg-indigo-600 text-white px-5 py-2 rounded-lg font-bold hover:bg-indigo-700 transition shadow-md flex items-center">
+                        <i class="fa-solid fa-copy mr-2"></i> Kopier alt
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2"></div>
+
+    <script>
+        // --- CUSTOM TOAST NOTIFICATIONS (Replaces alert) ---
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-rose-500' : 'bg-emerald-500';
+            toast.className = `${bgColor} text-white px-6 py-3 rounded-xl shadow-lg transform transition-all duration-300 translate-y-10 opacity-0 flex items-center font-bold`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'} mr-3 text-lg"></i> ${message}`;
+            document.getElementById('toast-container').appendChild(toast);
+
+            setTimeout(() => { toast.classList.remove('translate-y-10', 'opacity-0'); }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- DATASTRUKTUR (Nå 9 faner) ---
+        const topics = [
+            // 1. CHAT: Ungdomstid
+            {
+                id: 'ungdomstid', title: 'Ungdomstid & Stress', icon: 'fa-mobile-screen-button',
+                image: 'https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&fit=crop&q=80&w=800',
+                type: 'chat', typeLabel: 'Chat-Simulator', completed: false,
+                profiles: {
+                    listener: { title: 'Lytteren', icon: 'fa-ear-listen', desc: 'Du bekrefter følelser og gir vennen din et trygt rom.' },
+                    fixer: { title: 'Problemløseren', icon: 'fa-wrench', desc: 'Du vil gjerne løse problemet raskt med konkrete råd.' },
+                    avoider: { title: 'Avlederen', icon: 'fa-face-laugh-squint', desc: 'Du prøver å lette stemningen med humor.' }
+                },
+                chatScript: [
+                    { sender: 'friend', text: 'Hei {navn}... er du der? Trenger å få ut noe 😔' },
+                    { sender: 'user', choices: [
+                        { text: 'Alltid! Hva skjer?', nextIndex: 2, style: 'listener' },
+                        { text: 'Kjapp deg, hva er problemet?', nextIndex: 2, style: 'fixer' },
+                        { text: 'Oi, hvem har dødd? Kødda. Hva skjer?', nextIndex: 2, style: 'avoider' }
+                    ]},
+                    { sender: 'friend', text: 'Jeg er bare så sykt stressa. Får ikke sove, og klikker for ingenting hjemme. Men... det er en annen ting også.', isResponse: true, jumpTo: 3 },
+                    { sender: 'user', choices: [
+                        { text: 'Høres ut som for mye på plakaten. Du må droppe noe.', nextIndex: 4, style: 'fixer' },
+                        { text: 'Det er skikkelig tungt å ha det sånn. Hva er den andre tingen?', nextIndex: 4, style: 'listener' },
+                        { text: 'Samme her, skolen dreper meg. Men tell me the tea!', nextIndex: 4, style: 'avoider' }
+                    ]},
+                    { sender: 'friend', text: 'Jeg tror jeg er forelska i en av samme kjønn. Men hver gang jeg ser hen får jeg helt panikk. Hjertet hamrer og jeg blir klam.', isResponse: true, jumpTo: 5 },
+                    { sender: 'user', choices: [
+                        { text: 'Det er jo bare kroppen din som reagerer på gode følelser! Helt normalt.', nextIndex: 6, style: 'listener' },
+                        { text: 'Da må du bare snakke med hen, ellers går det aldri over.', nextIndex: 6, style: 'fixer' },
+                        { text: 'Sikker på at du ikke brygger på noe? 😅', nextIndex: 6, style: 'avoider' }
+                    ]},
+                    { sender: 'friend', text: 'Sant... Men tør ikke si det til gjengen. Hva om de fryser meg ut?', isResponse: true, jumpTo: 7 },
+                    { sender: 'user', choices: [
+                        { text: 'Jeg støtter deg 100%. Hvis de er ekte venner, aksepterer de deg.', nextIndex: 8, style: 'listener' },
+                        { text: 'Kanskje greit å holde det for seg selv litt til, bare for å være trygg?', nextIndex: 8, style: 'avoider' },
+                        { text: 'Bare fortell dem det rett ut, så er du ferdig med det.', nextIndex: 8, style: 'fixer' }
+                    ]},
+                    { sender: 'friend', text: 'Takk... Tror jeg trengte å høre det. Betyr mye at jeg kan snakke med deg.', end: true }
+                ]
+            },
+
+            // 2. CHAT: Grenser
+            {
+                id: 'grenser', title: 'Grenser & Press', icon: 'fa-hand-paper',
+                image: 'https://images.unsplash.com/photo-1516585427167-9f4af9627e6c?auto=format&fit=crop&q=80&w=800',
+                type: 'chat', typeLabel: 'Chat-Simulator', completed: false,
+                profiles: {
+                    firm: { title: 'Den Tydelige', icon: 'fa-shield-halved', desc: 'Du er krystallklar på rett og galt. Du gir vennen din styrke til å si nei.' },
+                    empathetic: { title: 'Støttespilleren', icon: 'fa-heart', desc: 'Du fokuserer på omsorg og bygger opp selvtilliten deres.' },
+                    deflector: { title: 'Avlederen', icon: 'fa-ghost', desc: 'Du foreslår å blokkere, ignorere eller bruke humor for å komme ut av situasjonen.' }
+                },
+                chatScript: [
+                    { sender: 'friend', text: 'Er du våken {navn}? Trenger et råd. Kjæresten min maser skikkelig om å få bilde...' },
+                    { sender: 'user', choices: [
+                        { text: 'Hva slags bilde? Bare si nei hvis du ikke vil.', nextIndex: 2, style: 'firm' },
+                        { text: 'Uff, så kjipt. Har du lyst til å sende da?', nextIndex: 2, style: 'empathetic' },
+                        { text: 'Bare send bilde av en potet og le det bort 😂', nextIndex: 2, style: 'deflector' }
+                    ]},
+                    { sender: 'friend', text: 'Nakenbilde... Jeg har egentlig ikke lyst. Men hen sier at "alle andre gjør det" og at jeg er teit som nekter.', isResponse: true, jumpTo: 3 },
+                    { sender: 'user', choices: [
+                        { text: 'Ingen kan tvinge deg! Det er din kropp. Punktum.', nextIndex: 4, style: 'firm' },
+                        { text: 'Det er skikkelig dårlig gjort av kjæresten din å gi deg dårlig samvittighet for det.', nextIndex: 4, style: 'empathetic' },
+                        { text: 'Ew. Bare skru av mobilen for i kveld, så slipper du å tenke på det.', nextIndex: 4, style: 'deflector' }
+                    ]},
+                    { sender: 'friend', text: 'Jeg vet jo det... er bare redd hen slår opp hvis jeg er vanskelig.', isResponse: true, jumpTo: 5 },
+                    { sender: 'user', choices: [
+                        { text: 'Hvis hen slår opp pga det, er hen uansett ikke verdt å samle på.', nextIndex: 6, style: 'firm' },
+                        { text: 'Jeg forstår at du er redd for det ❤️ Men du skal ikke gjøre noe som føles feil i magen.', nextIndex: 6, style: 'empathetic' },
+                        { text: 'Bare bytt tema neste gang hen spør. Spør hva hen gjør på.', nextIndex: 6, style: 'deflector' }
+                    ]},
+                    { sender: 'friend', text: 'Du har helt rett. Jeg skal skrive at jeg ikke vil, og at hen må respektere det. Takk for praten!', end: true }
+                ]
+            },
+
+            // 3. CHAT: Sex og Forventninger
+            {
+                id: 'sex', title: 'Sex & Forventninger', icon: 'fa-heart-pulse',
+                image: 'https://images.unsplash.com/photo-1518104593124-ac2e82a5eb9d?auto=format&fit=crop&q=80&w=800',
+                type: 'chat', typeLabel: 'Chat-Simulator', completed: false,
+                profiles: {
+                    factchecker: { title: 'Myteknuseren', icon: 'fa-magnifying-glass', desc: 'Du rasjonaliserer, snakker om fakta og avslører urealistiske forventninger.' },
+                    reassurer: { title: 'Betryggeren', icon: 'fa-mug-hot', desc: 'Du normaliserer situasjonen og fjerner prestasjonsangsten.' },
+                    avoider: { title: 'Unnvikeren', icon: 'fa-eye-slash', desc: 'Sånne temaer kan bli for intime, og du skifter gjerne tema.' }
+                },
+                chatScript: [
+                    { sender: 'friend', text: 'Asså {navn}, jeg føler meg som verdens største taper for tiden.' },
+                    { sender: 'user', choices: [
+                        { text: 'Hæ, hvorfor det? Du er jo best!', nextIndex: 2, style: 'reassurer' },
+                        { text: 'Hva har skjedd nå da?', nextIndex: 2, style: 'factchecker' },
+                        { text: 'Samme, livet er dritt haha.', nextIndex: 2, style: 'avoider' }
+                    ]},
+                    { sender: 'friend', text: 'Føler bare "alle" på trinnet har hatt sex, mens jeg ikke skjønner greia i det hele tatt.', isResponse: true, jumpTo: 3 },
+                    { sender: 'user', choices: [
+                        { text: 'Tror ærlig talt 90% av dem bare skryter og later som.', nextIndex: 4, style: 'factchecker' },
+                        { text: 'Alle har sitt eget tempo! Man trenger ikke stresse med det der.', nextIndex: 4, style: 'reassurer' },
+                        { text: 'Vi trenger absolutt ikke snakke om dette hvis det stresser deg.', nextIndex: 4, style: 'avoider' }
+                    ]},
+                    { sender: 'friend', text: 'Mulig... Og når jeg har sett på porno virker det som om alle vet nøyaktig hva de driver med, og alt ser helt perfekt ut.', isResponse: true, jumpTo: 5 },
+                    { sender: 'user', choices: [
+                        { text: 'Porno er jo skuespill og filmtriks. Virkelig sex er ofte mye mer klønete.', nextIndex: 6, style: 'factchecker' },
+                        { text: 'Ekte sex handler jo mest om å bare prøve seg frem og le litt hvis det blir kleint.', nextIndex: 6, style: 'reassurer' },
+                        { text: 'Okei, TMI (Too Much Information)! Skal vi spille no etterpå eller?', nextIndex: 6, style: 'avoider' }
+                    ]},
+                    { sender: 'friend', text: 'Haha, ja kanskje det bare er skuespill alt sammen. Hjalp å lufte hodet litt. Skal prøve å chille.', end: true }
+                ]
+            },
+
+            // 4. CLINIC: Prevensjon
+            {
+                id: 'prevensjon', title: 'Helsestasjonen', icon: 'fa-user-nurse',
+                image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&q=80&w=800',
+                type: 'clinic', typeLabel: 'Caseløser', completed: false,
+                methods: [
+                    { id: 'kondom', name: 'Kondom', icon: 'fa-shield-virus', color: 'text-indigo-500', bg: 'bg-indigo-100', desc: 'Et tynt overtrekk av gummi (lateks) som rulles på penis.', pros: 'Eneste som beskytter mot BÅDE graviditet og kjønnssykdommer. Uten hormoner.', cons: 'Må huskes og settes på riktig i "gjerningsøyeblikket".' },
+                    { id: 'ppiller', name: 'P-piller', icon: 'fa-tablets', color: 'text-pink-500', bg: 'bg-pink-100', desc: 'Piller med hormoner som forhindrer eggløsning.', pros: 'Veldig sikker mot graviditet, og kan gi mindre menssmerter.', cons: 'Må huskes HVER dag til omtrent samme tid. Beskytter IKKE mot sykdom.' },
+                    { id: 'pstav', name: 'P-stav / Spiral', icon: 'fa-minus', color: 'text-emerald-500', bg: 'bg-emerald-100', desc: 'LARC (Langtidsvirkende prevensjon). Stav i armen eller spiral i livmoren. Settes inn av lege.', pros: 'Varer i 3-5 år! Du slipper helt å huske på prevensjon. Ekstremt sikkert.', cons: 'Beskytter IKKE mot sykdom. Kan gi uregelmessig blødning i starten.' },
+                    { id: 'nodprevensjon', name: 'Nødprevensjon', icon: 'fa-truck-medical', color: 'text-rose-500', bg: 'bg-rose-100', desc: '"Angrepille". Kjøpes reseptfritt på apoteket i krisetilfeller.', pros: 'Kan forhindre graviditet hvis man tar den rett ETTER ubeskyttet sex (maks 3-5 dager).', cons: 'Er IKKE fast prevensjon. Mye hormoner som kan klusse til syklusen din.' }
+                ],
+                cases: [
+                    { 
+                        text: "Jeg sliter skikkelig med menssmerter og blør mye. Jeg prøvde p-piller før, men glemte dem hele tiden. Nå vil kjæresten min at vi bare bruker kondom, for han hater at jeg tar hormoner.", 
+                        choices: [
+                            { text: "Siden kjæresten din vil bruke kondom, bør dere gjøre det. Det beskytter jo mot graviditet.", isBest: false, feedback: "Kondom er bra, men det hjelper ikke mot smertene hennes! Dessuten høres det ut som han prøver å bestemme over hennes kropp." },
+                            { text: "Prøv p-piller en gang til, og sett på alarm på mobilen.", isBest: false, feedback: "Dette kan fungere, men siden hun allerede vet at hun sliter med å huske det, er det stor fare for brukerfeil og graviditet." },
+                            { text: "Hva med hormonspiral? Den kan fjerne blødninger og smerter helt, du slipper å huske på den, og det er DU som bestemmer over din kropp.", isBest: true, feedback: "Perfekt råd! Du tar hensyn til smertene, glemsomheten, OG hennes rett til å bestemme over egen kropp." }
+                        ]
+                    },
+                    { 
+                        text: "Jeg var på fest og lå med en fra parallellklassen. Vi ble enige om kondom, men midt i sexen merket jeg at han hadde tatt den av i skjul. Jeg ble helt satt ut og sa ingenting. Hva gjør jeg nå?", 
+                        choices: [
+                            { text: "Du må ta nødprevensjon ('angrepille') så fort som mulig for å unngå graviditet.", isBest: false, feedback: "Viktig råd! Men du glemte to andre viktige ting: klamydiatest og å validere at det han gjorde var et overgrep." },
+                            { text: "Å ta av kondomet i skjul kalles 'stealthing' og er et overgrep. Du bør ta nødprevensjon umiddelbart, og teste deg for klamydia om to uker.", isBest: true, feedback: "Veldig bra! Du gir viktig medisinsk hjelp (pille+test) og forklarer at det han gjorde var et tillitsbrudd og faktisk straffbart." },
+                            { text: "Du bør begynne på p-piller i dag, så er du trygg mot graviditet fremover.", isBest: false, feedback: "P-piller fungerer ikke med tilbakevirkende kraft. Her er det akutt fare for både graviditet og smitte NÅ." }
+                        ]
+                    },
+                    { 
+                        text: "Vi bruker ikke prevensjon, for typen min sier at han har full kontroll og bare 'hopper av i svingen' før han kommer. Han sier det er helt trygt.", 
+                        choices: [
+                            { text: "Hvis dere stoler på hverandre og han har full kontroll, så går det nok bra.", isBest: false, feedback: "Farlig råd! Før selve utløsningen kommer det ofte litt 'smørevæske' fra penis som inneholder sædceller. Ekstremt usikker metode." },
+                            { text: "Det er en veldig usikker metode fordi det kan komme sædceller FØR utløsningen. Dere bør vurdere kondom eller annen prevensjon.", isBest: true, feedback: "Bra svart! Du avliver myten og anbefaler tryggere alternativer. Mange blir uønsket gravide av 'hoppe av i svingen'." },
+                            { text: "Da bør du dra på apoteket og kjøpe en angrepille dagen etter hver gang dere har sex.", isBest: false, feedback: "Nei! Nødprevensjon er kun for NØD (hvis kondomet sprekker e.l.), og skal absolutt ikke brukes som fast prevensjon." }
+                        ]
+                    },
+                    { 
+                        text: "Kjæresten min og jeg skal ha sex for første gang. Jeg fikk p-stav i forrige måned, så vi er jo 100% trygge mot alt, sant?", 
+                        choices: [
+                            { text: "Helt riktig! P-staven er super-sikker, så dere trenger ikke tenke på noe mer.", isBest: false, feedback: "Feil! P-staven beskytter kjempebra mot graviditet, men gir NULL beskyttelse mot kjønnssykdommer." },
+                            { text: "For å være helt sikker bør du også ta p-piller i tillegg til p-staven den første tiden.", isBest: false, feedback: "Man skal aldri blande to ulike hormonelle prevensjonsmidler uten at lege har bestemt det. Og det beskytter uansett ikke mot sykdom." },
+                            { text: "P-staven beskytter mot graviditet, men siden dere er nye partnere BØR dere bruke kondom frem til dere har testet dere for klamydia.", isBest: true, feedback: "Helt korrekt! Dette kalles 'dobbel beskyttelse' og er det absolutt smarteste man kan gjøre med ny partner." }
+                        ]
+                    }
+                ]
+            },
+
+            // 5. PUBERTY HUB: Kropp og Fakta
+            {
+                id: 'kropp', title: 'Pubertetsguiden', icon: 'fa-book-medical',
+                image: 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&q=80&w=800',
+                type: 'puberty_hub', typeLabel: 'Fakta & Myter', completed: false,
+                articles: [
+                    { 
+                        id: 'svette', target: 'all', icon: 'fa-shower', color: 'text-emerald-500', bg: 'bg-emerald-100', title: 'Svette, Kviser & Hår', 
+                        content: `Hormonene går bananas i kroppen! Dette fører til tre veldig synlige endringer:<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">1. Svette og kroppslukt</h3>
+                        Svettekjertlene endrer seg og svetten begynner å lukte stramt (voksen svette). Du må begynne å dusje regelmessig. Et viktig tips: <strong>Deodorant</strong> skjuler bare lukt med parfyme, mens en <strong>Antiperspirant</strong> faktisk stopper svetten fra å komme ut. Bruk antiperspirant på ren, tørr hud under armene etter du har dusjet.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">2. Kviser og hudormer</h3>
+                        Talgkjertlene i huden produserer mer fett. Når en pore tettes igjen av hudfett, får du en kvise. Dette har <em>ingenting</em> med urenslighet å gjøre! 
+                        <ul class="list-disc pl-5 mt-2 space-y-1">
+                            <li><strong>IKKE klem!</strong> Klemmer du, skyver du ofte bakteriene dypere ned og får arr.</li>
+                            <li>Vask ansiktet morgen og kveld med en mild ansiktsrens (ikke håndsåpe!).</li>
+                            <li>Hvis du har veldig mye kviser som gjør vondt, finnes det gode kremer på resept fra legen.</li>
+                        </ul><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">3. Kroppshår</h3>
+                        Man får kjønnshår nedentil og hår under armene. Gradvis får man mer kroppshår på ben og armer. Om man vil barbere bort kroppshår eller la det gro, er 100% opp til hver enkelt.` 
+                    },
+                    { 
+                        id: 'hjernen', target: 'all', icon: 'fa-brain', color: 'text-purple-500', bg: 'bg-purple-100', title: 'Hjernen & Søvn', 
+                        content: `Visste du at ungdomshjernen er under total ombygging? Den delen av hjernen som styrer fornuft, planlegging og impulskontroll (pannelappen), kobles faktisk om og er ikke ferdig utviklet før du er et godt stykke over 20 år!<br><br>
+                        I mellomtiden styres du ofte av følelsessenteret (amygdala). Det betyr at du kan bli rasende over en liten kommentar, kjempelei deg uten grunn, eller stormende forelsket på et sekund. Det at humøret svinger som en berg-og-dal-bane er slitsomt, men husk at det er biologiens feil, ikke din.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Søvnhormonet endres</h3>
+                        I puberteten forskyves kroppens produksjon av søvnhormonet melatonin. Det gjør at du naturlig blir trøtt <em>senere</em> på kvelden, og sliter med å våkne om morgenen. Du trenger faktisk 9-10 timers søvn når hjernen bygges om, så prøv å legge vekk skjermer en time før leggetid for å hjelpe melatoninet i gang.` 
+                    },
+                    { 
+                        id: 'vekst', target: 'all', icon: 'fa-ruler-vertical', color: 'text-cyan-500', bg: 'bg-cyan-100', title: 'Vekst & Kroppsfasong', 
+                        content: `Kroppen vokser i rykk og napp i puberteten. Noen ganger vokser føttene og hendene først, slik at man kan føle seg litt stor og klønete. Så skyter armer og ben i været.<br><br>
+                        <strong>Voksesmerter:</strong> Mange kjenner dype, verkende smerter i bena (ofte knær eller legger) på kvelden og natten. Dette er ufarlig og skjer fordi bena strekker seg raskt.<br><br>
+                        <strong>Vektoppgang:</strong> For å vokse i høyden, må kroppen også bygge masse. Det er helt normalt (og nødvendig!) å gå opp i vekt i puberteten. Jenter legger ofte på seg mer underhudsfett på hofter, lår og rumpe, mens gutter får bredere skuldre og mer muskelmasse.<br><br>
+                        Det er ekstremt viktig å huske at <em>alle har sin egen biologiske klokke</em>. Noen får en voksespurt når de er 10, andre når de er 16. Absolutt alt er like normalt!` 
+                    },
+                    { 
+                        id: 'mensen', target: 'girl', icon: 'fa-droplet', color: 'text-rose-500', bg: 'bg-rose-100', title: 'Utflod & Mens-produkter', 
+                        content: `<strong>Utflod</strong> er en blank eller hvit væske i trusa. Det er skjeden sin genial måte å rense seg selv på. Hvis det plutselig klør veldig og utfloden ser ut som "cottage cheese", kan det være sopp. Det er vanlig og behandles enkelt med krem fra apoteket.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Hvilket produkt skal jeg velge?</h3>
+                        Hver måned blør livmoren ut slimhinnen sin. Du blør ikke så mye som det ser ut som (ca. en halv desiliter i snitt over flere dager). Slik samler du det opp:
+                        <ul class="list-disc pl-5 mt-2 space-y-2">
+                            <li><strong>Bind:</strong> Perfekt i starten. Du fjerner papirstripen og klistrer det fast nedi trusa. Har du "vinger" på bindet, brettes disse under trusekanten. Må byttes hver 3.-4. time, og kastes i søpla (ALDRI i do).</li>
+                            <li><strong>Tampong:</strong> En bomullsplugg som skyves inn i skjeden. Start med den minste størrelsen. Finn en behagelig stilling (f.eks. med en fot på dolokket), slapp av i musklene, og skyv den inn med fingeren. Du skal <em>ikke</em> kjenne at den sitter der. <strong class="text-rose-600">Viktig:</strong> Tamponger MÅ byttes minst hver 8. time for å unngå farlige bakterieinfeksjoner (TSS). Bruk bind om natten!</li>
+                            <li><strong>Menskopp:</strong> En liten silikonkopp som settes inn i skjeden for å samle blodet. Den brettes sammen før den settes inn, og popper opp inni deg. Den kan tømmes i do, skylles og brukes igjen i årevis. Må kokes i vann mellom hver mens-uke.</li>
+                            <li><strong>Menstruse:</strong> Ser ut som en vanlig truse, men har innebygd oppsugingsevne. Skylles i kaldt vann og vaskes i maskin etterpå.</li>
+                        </ul>` 
+                    },
+                    { 
+                        id: 'bryster', target: 'girl', icon: 'fa-person-half-dress', color: 'text-amber-500', bg: 'bg-amber-100', title: 'Brystutvikling & BH', 
+                        content: `Hos jenter begynner brystene å vokse, ofte starter det som en liten "knopp" under brystvorten som kan føles hard og være skikkelig øm. Klemmer du på den, gjør det vondt – det er helt normalt.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Fakta om brystutvikling:</h3>
+                        <ul class="list-disc pl-5 mt-2 space-y-2">
+                            <li><strong>Ulik størrelse:</strong> Nesten alle opplever at det ene brystet vokser raskere enn det andre. De aller færreste voksne kvinner har 100% symmetriske bryster.</li>
+                            <li><strong>Strekkmerker:</strong> Når brystene eller hoftene vokser raskt, hender det at underhuden ikke rekker å følge med. Da får man strekkmerker (røde/lilla striper). Disse blekner og blir hudfargede over tid, og er et helt vanlig bevis på at du har vokst.</li>
+                        </ul><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Trenger jeg BH?</h3>
+                        Det bestemmer du! Mange starter med en myk topp eller sports-BH når brystene er små og ømme. Når de blir større, kan en vanlig BH gi god støtte. Størrelsen måles med et målebånd under brystene (dette gir tallet, f.eks. 75) og rundt det bredeste (dette gir cup-bokstaven, f.eks. B). Ikke vær redd for å spørre om hjelp i butikken til å finne riktig størrelse.` 
+                    },
+                    { 
+                        id: 'smerter', target: 'girl', icon: 'fa-pills', color: 'text-pink-500', bg: 'bg-pink-100', title: 'Menssmerter & Syklus', 
+                        content: `Livmoren er en muskel. Når du har mensen, trekker denne muskelen seg sammen (kramper) for å presse ut blodet. Det er dette som kjennes som menssmerter (ofte nederst i magen eller murring i korsryggen).<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Slik lindrer du smertene:</h3>
+                        <ul class="list-disc pl-5 mt-2 space-y-1">
+                            <li>Bruk en varmeflaske eller en varmepute på magen. Varmen får muskelen til å slappe av.</li>
+                            <li>Selv om du bare vil ligge i senga, hjelper faktisk fysisk aktivitet (som en gåtur) fordi kroppen frigjør egne smertestillende hormoner (endorfiner).</li>
+                            <li>Bruk smertestillende (som Paracet eller Ibux) <em>med en gang</em> du kjenner at smertene kommer.</li>
+                        </ul><br>
+                        <strong class="text-rose-600">En ekstremt viktig regel:</strong> Hvis du har så store smerter at smertestillende ikke fungerer, du kaster opp, eller du må være hjemme fra skolen, MÅ du be om legetime. Noen har en tilstand som heter Endometriose, og da finnes det mye god hjelp å få. Man skal ikke lide unødvendig hver måned!<br><br>
+                        <strong>Syklus-tips:</strong> Last ned en mens-app på telefonen din. Da kan du loggføre når du blør og hvordan humøret er (PMS). Etter noen måneder vil appen klare å forutsi akkurat når du får mensen neste gang.` 
+                    },
+                    { 
+                        id: 'ereksjon', target: 'boy', icon: 'fa-arrow-up', color: 'text-blue-500', bg: 'bg-blue-100', title: 'Ereksjon & Våte Drømmer', 
+                        content: `Når testiklene begynner å produsere testosteron og sædceller, skjer det to ting som kan føles overveldende, men som viser at kroppen fungerer friskt og fint.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Ufrivillig ereksjon (Ståtiss)</h3>
+                        Når penis fylles med blod og reiser seg, kalles det ereksjon. I puberteten skjer dette ofte <em>helt av seg selv</em> – for eksempel når bussen rister, du sitter i timen, eller du er stresset. Du trenger altså ikke å tenke på noe seksuelt!<br>
+                        <strong>Tips for å få den ned:</strong> Spenn musklene i lårene og leggene alt du kan i 30 sekunder. Dette "stjeler" blodet fra penis og gjør at ereksjonen forsvinner mye raskere.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Våte drømmer</h3>
+                        Mange gutter våkner av at trusa er våt og seig. Dette er en "våt drøm" – en ufrivillig sædavgang mens du sover. Produksjonen av sæd går for fullt, og dette er rett og slett kroppens egen måte å tømme ut overskuddssæd på ("tømme lageret"). Du trenger ikke å onanere for at dette skal skje, kroppen styrer det selv. Det er overhodet ingenting å skamme seg over. Kast trusa til vask og ta deg en dusj, så er alt fint!` 
+                    },
+                    { 
+                        id: 'stemme', target: 'boy', icon: 'fa-microphone', color: 'text-indigo-500', bg: 'bg-indigo-100', title: 'Stemmeskifte & Adamseple', 
+                        content: `På grunn av hormonet testosteron begynner strupehodet ditt å vokse. Dette vises ofte på utsiden av halsen som en kul vi kaller "adamseplet".<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Hva er stemmeskiftet?</h3>
+                        Når strupehodet vokser, blir stemmebåndene inni der både lengre og tykkere. Se for deg strengene på en gitar: tykke strenger gir dypere lyd. Derfor blir stemmen din mørkere, og det er dette vi kaller stemmeskiftet.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Når stemmen sprekker</h3>
+                        I selve overgangsfasen vokser stemmebåndene i rykk og napp. Da hender det veldig ofte at stemmen "sprekker" (ofte kalt å "gale"). Stemmen hopper plutselig fra å være mørk og dyp til å bli kjempe-lys (falsett) midt i en setning.<br>
+                        Dette er helt umulig å kontrollere, og kan føles veldig kleint der og da, men det skjer med <em>absolutt alle gutter</em>. Det går over av seg selv når strupehodet er ferdig utvokst. Et lite tips hvis stemmen skraper mye: Drikk lunkent vann, og prøv å kremte forsiktig i stedet for å harke hardt i halsen.` 
+                    },
+                    { 
+                        id: 'testikler', target: 'boy', icon: 'fa-hands-bubbles', color: 'text-sky-500', bg: 'bg-sky-100', title: 'Hygiene, Forhud & Kuler', 
+                        content: `Som gutt er det tre spesielt viktige ting du må ta ansvar for på badet i puberteten.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">1. Smegma (Kug)</h3>
+                        Gutter med forhud får et hvitt, litt kremete stoff under forhuden. Dette kalles smegma (ofte kalt kug), og er talg og døde hudceller. Dette lukter veldig stramt (som gammel ost) hvis det får ligge for lenge. Du MÅ trekke forhuden forsiktig tilbake i dusjen hver dag og skylle rent med lunkent vann. Ikke bruk sterk såpe, da tørker du ut huden.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">2. Trang forhud (Phimosis)</h3>
+                        Mange gutter opplever at forhuden er så stram at den ikke lar seg trekke bakover over penishodet, spesielt ikke når penis er stiv. Dette kan gjøre skikkelig vondt. <strong>VIKTIG: Ikke tving forhuden tilbake hvis det gjør vondt!</strong> Det kan skade huden. Trang forhud er kjempevanlig og utrolig lett å fikse. Gå til fastlegen din – du får en krem som du smører på i noen uker som gjør huden elastisk. Du trenger ikke ha med foreldre til legen for dette.<br><br>
+                        <h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">3. Sjekk ballene (Testiklene)</h3>
+                        Akkurat som kvinner sjekker brystene for kuler, skal menn sjekke testiklene. Gjør det til en vane å sjekke i dusjen når huden er varm og avslappet. Rull én testikkel av gangen forsiktig mellom tommel og pekefinger. Den skal kjennes jevn og glatt ut som en fast due. 
+                        Kjenner du en hard kul som ikke var der før, eller hvis en testikkel plutselig blir mye større og hard, skal du ta en tur til legen. Det er nesten alltid ufarlige ting (som vannbrokk eller blodårer), men man skal alltid sjekke for sikkerhets skyld!` 
+                    }
+                ],
+                myths: [
+                    { target: 'all', text: "Kviser kommer av at man spiser for mye sjokolade og uren mat.", isTrue: false, feedback: "Myte! Kviser skyldes hormoner som gir økt talgproduksjon. Du kan få like mye kviser av brokkoli som av sjokolade." },
+                    { target: 'girl', text: "Mensen stopper opp og forsvinner hvis man bader i kaldt vann.", isTrue: false, feedback: "Myte! Kulden kan kanskje få blodkarene til å trekke seg litt sammen et øyeblikk, men mensen stopper ikke av å bade." },
+                    { target: 'girl', text: "Det er vanlig at det ene brystet er merkbart større enn det andre.", isTrue: true, feedback: "Fakta! Kroppen er sjelden 100% symmetrisk. Det er helt normalt at brystene vokser i ulikt tempo." },
+                    { target: 'boy', text: "Det er helt normalt for gutter å få ereksjon selv om de ikke tenker på noe seksuelt.", isTrue: true, feedback: "Fakta! I puberteten er hormonene så sterke at svamplegemene i penis fylles med blod helt uten grunn." },
+                    { target: 'boy', text: "Man får mørk stemme fordi testosteron gjør at stemmebåndene blir lengre og tykkere.", isTrue: true, feedback: "Fakta! Og det er nettopp mens de vokser at stemmen kan 'sprekke' og hoppe opp i et lyst register." }
+                ]
+            },
+
+            // 6. FAQ HUB: Seksualitet
+            {
+                id: 'seksualitet_faq', title: 'Seksualitet & Identitet', icon: 'fa-rainbow',
+                image: 'https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=80&w=800',
+                type: 'faq_hub', typeLabel: 'Kunnskapsbank', completed: false,
+                articles: [
+                    { id: 'lyst', icon: 'fa-fire', color: 'text-orange-500', bg: 'bg-orange-100', title: 'Lyst & Onani', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Å bli kjent med seg selv</h3>Det er helt normalt å være nysgjerrig på sin egen kropp. Onani handler om å ta på seg selv på måter som gir god følelse eller lyst. For noen skjer dette ofte, for andre sjelden eller aldri. Begge deler er akkurat like normalt!<br><br>Gjennom å utforske din egen kropp lærer du hva du liker og hva som føles trygt og godt. Dette er privat, og du bestemmer helt selv. Du kan verken bli syk, skade deg, eller "bruke det opp" ved å onanere.` },
+                    { id: 'legning', icon: 'fa-heart', color: 'text-rose-500', bg: 'bg-rose-100', title: 'Legning & Forelskelse', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Hvem tiltrekkes du av?</h3>Seksuell orientering (legning) handler om hvem man blir forelsket i eller kjenner seksuell tiltrekning til. Noen er heterofile, noen er homofile/lesbiske, noen er bifile/panfile, og noen er aseksuelle (kjenner lite eller ingen seksuell tiltrekning).<br><br>Det er vanlig å være usikker i ungdomstiden. Du trenger ikke å "velge en boks" å passe inn i. Det viktigste er at du får lov til å være akkurat den du er, og elske den du vil.` },
+                    { id: 'jomfru', icon: 'fa-star', color: 'text-amber-500', bg: 'bg-amber-100', title: 'Jomfrudom & "Første gang"', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Myten om jomfruhinnen</h3>Mange tror jenter har en "hinne" som sprekker og blør første gang de har samleie. <strong>Dette er en myte!</strong> Det finnes ingen lukket hinne, bare en <em>skjedekrans</em> (en elastisk hudfold). Det er slett ikke alle som blør eller får vondt første gang, spesielt hvis man er kåt og avslappet.<br><br><h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Når er man klar?</h3>"Jomfru" er bare et oppdiktet konsept. Den første gangen bør skje når <em>du selv</em> har lyst, føler deg 100% trygg på partneren din, og dere kan snakke åpent sammen om grenser.` },
+                    { id: 'samtykke', icon: 'fa-handshake-angle', color: 'text-emerald-500', bg: 'bg-emerald-100', title: 'Samtykke & Grenser', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Et "ja" skal være tydelig</h3>Samtykke betyr at man er enige om å gjøre noe sammen. Å ha sex uten samtykke er ulovlig. Men samtykke er ikke en kontrakt – det er en løpende kommunikasjon.<br><br><ul class="list-disc pl-5 mt-2 space-y-2"><li><strong>Spør!</strong> "Er dette greit?", "Liker du dette?". Det er ikke kleint, det er omsorgsfullt.</li><li><strong>Kroppsspråk:</strong> Hvis noen stivner eller er stille, er det <em>ikke</em> samtykke.</li><li><strong>Angrerett:</strong> Du kan NÅR SOM HELST si stopp, selv om du sa ja for fem minutter siden.</li></ul>` },
+                    { id: 'porno', icon: 'fa-video-slash', color: 'text-purple-500', bg: 'bg-purple-100', title: 'Porno vs. Virkelighet', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Porno er skuespill</h3>Porno er underholdning, akkurat som superheltfilmer. Det viser sjelden hvordan sex faktisk er i virkeligheten.<br><br>I virkeligheten ser kropper helt forskjellige ut – de har hår, kviser og lyder. Virkelig sex inkluderer latter, kløning, at man prøver seg frem, og at man kommuniserer. Kopier aldri noe fra porno uten å ha snakket med partneren din først.` },
+                    { id: 'smitte', icon: 'fa-virus', color: 'text-rose-500', bg: 'bg-rose-100', title: 'Smitte & Testing', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Klamydia og andre uvenner</h3>Når man har sex med en ny partner uten kondom, kan man bli smittet. Den vanligste i Norge er klamydia. Det skumle er at den ofte <strong>ikke gir noen symptomer</strong>! Du kan være smittet uten å merke noe, og likevel bli steril på sikt.<br><br><h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Slik tester du deg</h3>Det er gratis og ikke flaut! Hos legen eller Helsestasjon for ungdom leverer gutter oftest en urinprøve, og jenter tar en enkel bomullspinneprøve selv inne på do.` },
+                    { id: 'anatomi', icon: 'fa-magnifying-glass-plus', color: 'text-fuchsia-500', bg: 'bg-fuchsia-100', title: 'Anatomi & Nytelse', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Klitoris-hemmeligheten</h3>Mange tror at sex kun handler om samleie. Men for at jenter skal få orgasme, trengs nesten alltid stimulering av klitoris. Visste du at den "knoppen" man ser på utsiden bare er toppen av isfjellet? Den har "armer" som strekker seg dypt inn i bekkenet!<br><br><h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Alt er normalt</h3>Alle kjønnsorganer ser helt forskjellige ut. Noen har store indre kjønnslepper, andre små. Peniser peker opp, ned, eller til siden. Det finnes ingen "fasit" på hvordan underlivet skal se ut!` },
+                    { id: 'hjelp', icon: 'fa-house-medical', color: 'text-teal-500', bg: 'bg-teal-100', title: 'Hvor får jeg hjelp?', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Du er aldri alene</h3>Noen ganger skjer det ting man ikke tør å snakke med foreldrene om. <br><br><ul class="list-disc pl-5 mt-2 space-y-2"><li><strong>Helsestasjon for ungdom (HFU):</strong> Finnes i nesten alle kommuner. Leger og helsesykepleiere her har streng taushetsplikt (også overfor foreldre), og alt er gratis.</li><li><strong>Sex og Samfunn:</strong> Har en egen chat på nett der du kan spørre om alt anonymt.</li><li><strong>Helsesykepleier:</strong> Stikk innom helsesykepleier på skolen for en trygg prat.</li></ul>` }
+                ]
+            },
+
+            // 7. NEW HUB: Sosiale Medier & Selvbilde
+            {
+                id: 'sosiale_medier', title: 'Sosiale Medier & Selvbilde', icon: 'fa-mobile',
+                image: 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?auto=format&fit=crop&q=80&w=800',
+                type: 'social_hub', typeLabel: 'Faktabank', completed: false,
+                articles: [
+                    { id: 'kroppspress', icon: 'fa-camera-retro', color: 'text-pink-500', bg: 'bg-pink-100', title: 'Kroppspress', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Det vi ser er ofte ikke ekte</h3>Veldig mye av det du ser på TikTok, Instagram og Snap er enten redigert, lagt på filter, eller tatt fra en spesifikk vinkel med godt lys. Dette skaper et usunt kroppspress der vi føler vi må se ut på en måte som nesten ingen i virkeligheten gjør.` },
+                    { id: 'sammenligning', icon: 'fa-scale-balanced', color: 'text-sky-500', bg: 'bg-sky-100', title: 'Sammenligningsfellen', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Du taper alltid hvis du sammenligner deg</h3>Når du blar i feeden, sammenligner du ofte din egen kjedelige hverdag med andres absolutte høydepunkter. Det er som å sammenligne bakrommet ditt med andres utstillingsvindu. Det er ikke rettferdig mot deg selv!` },
+                    { id: 'perfekt', icon: 'fa-face-grin-stars', color: 'text-amber-500', bg: 'bg-amber-100', title: 'Det "Perfekte" Livet', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Presset om å lykkes</h3>Det er ikke bare kropp som gir press, men også at alle andre tilsynelatende har perfekte kjærester, drar på fantastiske ferier, får toppkarakterer og har det kjempegøy hele tiden. Husk at folk ikke legger ut bilder når de gråter over leksene, føler seg utenfor eller krangler med foreldrene sine.` },
+                    { id: 'algoritmer', icon: 'fa-robot', color: 'text-emerald-500', bg: 'bg-emerald-100', title: 'Algoritmer', content: `<h3 class="text-lg font-bold mt-4 mb-2 text-indigo-900">Designet for å fange deg</h3>Appene er programmert for å holde deg klistret til skjermen. Hvis du stopper opp i to sekunder på en video om trening eller diett, vil algoritmen mate deg med hundrevis av lignende videoer, og plutselig tror du at "alle" trener hele tiden. Vær bevisst på hva du scroller forbi!` }
+                ]
+            },
+
+            // 8. NEW CHAT: Rykter og Drama
+            {
+                id: 'vennskap', title: 'Rykter & Drama', icon: 'fa-users-slash',
+                image: 'https://images.unsplash.com/photo-1524601500432-1e1a4c71d692?auto=format&fit=crop&q=80&w=800',
+                type: 'chat', typeLabel: 'Chat-Simulator', completed: false,
+                profiles: {
+                    peacemaker: { title: 'Fredsmekleren', icon: 'fa-dove', desc: 'Du prøver å dempe konflikten, puste med magen og minne vennen din på at dette vil blåse over.' },
+                    detective: { title: 'Detektiven', icon: 'fa-magnifying-glass', desc: 'Du er opptatt av hvem som sa hva, og vil gjerne konfrontere folk og finne sannheten. Engasjert, men det kan også skape mer drama.' },
+                    comforter: { title: 'Trøsteren', icon: 'fa-heart', desc: 'Du fokuserer 100% på at vennen din har det bra, og driter i hvem som spredte ryktet. Omsorg i første rekke.' }
+                },
+                chatScript: [
+                    { sender: 'friend', text: 'Er du der? Tror jeg dør av panikk 😭' },
+                    { sender: 'user', choices: [
+                        { text: 'Hva skjer?! Pust, jeg er her.', nextIndex: 2, style: 'peacemaker' },
+                        { text: 'Oi, hvem har gjort hva nå?', nextIndex: 2, style: 'detective' },
+                        { text: 'Jeg er her for deg! Hva har skjedd?', nextIndex: 2, style: 'comforter' }
+                    ]},
+                    { sender: 'friend', text: 'Noen har starta et rykte om at jeg klinte med kjæresten til Elias på festen på fredag. Alle stirrer på meg i kantina.', isResponse: true, jumpTo: 3 },
+                    { sender: 'user', choices: [
+                        { text: 'Hvem i alle dager startet det ryktet? Vi må finne det ut.', nextIndex: 4, style: 'detective' },
+                        { text: 'Å nei, så utrolig ubehagelig. Gjør det vondt?', nextIndex: 4, style: 'comforter' },
+                        { text: 'Ok, drit i at de stirrer. Folk elsker bare drama.', nextIndex: 4, style: 'peacemaker' }
+                    ]},
+                    { sender: 'friend', text: 'Jeg fatter ikke hvorfor noen gidder å finne på sånt. Jeg var jo knapt på den festen!', isResponse: true, jumpTo: 5 },
+                    { sender: 'user', choices: [
+                        { text: 'Bare ta det med ro. Det er glemt om tre dager uansett.', nextIndex: 6, style: 'peacemaker' },
+                        { text: 'Du er sterkere enn de idiotene. Vil du at jeg skal komme å møte deg?', nextIndex: 6, style: 'comforter' },
+                        { text: 'Jeg skal spørre rundt hvem som sa det først. De skal få høre det.', nextIndex: 6, style: 'detective' }
+                    ]},
+                    { sender: 'friend', text: 'Takk... Tror bare jeg trengte å lufte meg. Går ut og møter deg nå.', end: true }
+                ]
+            },
+
+            // 9. FINAL TEST: Skriveoppgave
+            {
+                id: 'skriveoppgave', title: 'Avsluttende Test', icon: 'fa-pen-nib',
+                image: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&q=80&w=800',
+                type: 'final_test', typeLabel: 'Skriveoppgave', completed: false
+            }
+        ];
+
+        let currentTopic = null;
+        let currentState = 0;
+        let userName = "";
+
+        // --- PORTEFØLJE STATE ---
+        let studentPortfolio = {
+            completedTopics: [],
+            chatData: {},
+            clinicReflection: "",
+            pubertyFocus: "",
+            pubertyReflection: "",
+            faqReflection: "",
+            socialReflection: "",
+            finalTestText: "",
+            optionalQuestion: ""
+        };
+        let currentChatProfile = null;
+
+        // --- INIT ---
+        function startApp() {
+            const input = document.getElementById('user-name-input').value.trim();
+            if (input.length < 2) {
+                showToast("Vennligst skriv inn navnet ditt før vi starter.", "error");
+                return;
+            }
+            userName = input;
+            document.getElementById('welcome-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+            renderCards();
+        }
+
+        function renderCards() {
+            const grid = document.getElementById('card-grid');
+            grid.innerHTML = '';
+            topics.forEach(topic => {
+                const border = topic.completed ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200';
+                grid.innerHTML += `
+                    <div onclick="startActivity('${topic.id}')" class="bg-white rounded-3xl shadow-sm border ${border} overflow-hidden cursor-pointer card-hover flex flex-col group relative">
+                        ${topic.completed ? '<div class="absolute top-4 right-4 bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center shadow-lg z-10"><i class="fa-solid fa-check"></i></div>' : ''}
+                        <div class="h-40 overflow-hidden relative">
+                            <img src="${topic.image}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <div class="absolute inset-0 bg-slate-900 bg-opacity-40"></div>
+                            <i class="fa-solid ${topic.icon} absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-4xl text-white"></i>
+                        </div>
+                        <div class="p-6 text-center">
+                            <span class="text-xs font-black text-indigo-500 uppercase tracking-widest block mb-2">${topic.typeLabel}</span>
+                            <h3 class="text-xl font-bold text-slate-800">${topic.title}</h3>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function showHome() {
+            document.getElementById('activity-view').classList.add('hidden');
+            document.getElementById('portfolio-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+            renderCards();
+        }
+
+        function startActivity(id) {
+            currentTopic = topics.find(t => t.id === id);
+            currentState = 0;
+            currentChatProfile = null;
+            
+            document.getElementById('activity-title').innerText = currentTopic.title;
+            document.getElementById('activity-type-badge').innerText = currentTopic.typeLabel;
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('activity-view').classList.remove('hidden');
+            
+            const container = document.getElementById('activity-content-container');
+            container.innerHTML = '';
+
+            if(currentTopic.type === 'chat') initChat(container);
+            if(currentTopic.type === 'clinic') initClinic(container);
+            if(currentTopic.type === 'puberty_hub') initPubertyHub(container);
+            if(currentTopic.type === 'faq_hub') initFaqHub(container);
+            if(currentTopic.type === 'social_hub') initSocialHub(container);
+            if(currentTopic.type === 'final_test') initFinalTest(container);
+        }
+
+        function completeActivity() {
+            currentTopic.completed = true;
+            
+            if (!studentPortfolio.completedTopics.includes(currentTopic.title)) {
+                studentPortfolio.completedTopics.push(currentTopic.title);
+            }
+            
+            if (currentTopic.type === 'chat') {
+                studentPortfolio.chatData[currentTopic.id] = {
+                    title: currentTopic.title,
+                    profileTitle: currentChatProfile.title,
+                    reflection: document.getElementById('reflection-text').value.trim()
+                };
+            }
+            if (currentTopic.type === 'clinic') studentPortfolio.clinicReflection = document.getElementById('clinic-reflection').value.trim();
+            if (currentTopic.type === 'puberty_hub') studentPortfolio.pubertyReflection = document.getElementById('puberty-reflection').value.trim();
+            if (currentTopic.type === 'faq_hub') studentPortfolio.faqReflection = document.getElementById('faq-reflection').value.trim();
+            if (currentTopic.type === 'social_hub') studentPortfolio.socialReflection = document.getElementById('social-reflection').value.trim();
+            if (currentTopic.type === 'final_test') {
+                studentPortfolio.finalTestText = document.getElementById('final-test-text').value.trim();
+                studentPortfolio.optionalQuestion = document.getElementById('final-optional-question').value.trim();
+            }
+
+            confetti({ particleCount: 150, spread: 80, origin: { y: 0.5 }, colors: ['#4f46e5', '#22c55e', '#fbbf24'] });
+            setTimeout(showHome, 1500);
+        }
+
+        // ==========================================
+        // PORTEFØLJE FUNKSJONER
+        // ==========================================
+        function showPortfolio() {
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('activity-view').classList.add('hidden');
+            document.getElementById('portfolio-view').classList.remove('hidden');
+
+            let text = "=== ARBEIDSNOTAT: KROPP, SJEL & SAMFUNN ===\n";
+            text += "Elev: " + userName + "\n";
+            text += "Dato: " + new Date().toLocaleDateString('no-NO') + "\n\n";
+
+            if (studentPortfolio.finalTestText) {
+                text += "==================================================\n";
+                text += "🌟 AVSLUTTENDE SKRIVEOPPGAVE 🌟\n";
+                text += "==================================================\n";
+                text += `${studentPortfolio.finalTestText}\n\n`;
+            }
+
+            if (studentPortfolio.optionalQuestion) {
+                text += "❓ SPØRSMÅL TIL LÆRER:\n";
+                text += `"${studentPortfolio.optionalQuestion}"\n`;
+                text += "(Lærer: Dette skal besvares privat i tilbakemeldingen til eleven)\n\n";
+            }
+
+            text += "✅ FULLFØRTE OPPDRAG:\n";
+            if (studentPortfolio.completedTopics.length === 0) {
+                text += "- Ingen oppdrag fullført enda.\n";
+            } else {
+                studentPortfolio.completedTopics.forEach(t => { text += `- ${t}\n`; });
+            }
+            text += "\n";
+
+            const chatKeys = Object.keys(studentPortfolio.chatData);
+            if (chatKeys.length > 0) {
+                text += "💬 MINE REFLEKSJONER FRA CHAT-SIMULATORENE:\n";
+                text += "--------------------------------------------------\n";
+                chatKeys.forEach(key => {
+                    const data = studentPortfolio.chatData[key];
+                    text += `TEMA: ${data.title.toUpperCase()}\n`;
+                    text += `Gjeldende Kommunikasjonsstil: ${data.profileTitle}\n`;
+                    text += `Min refleksjon: "${data.reflection}"\n\n`;
+                });
+            }
+
+            if (studentPortfolio.clinicReflection) {
+                text += "🏥 HELSESTASJONEN (PREVENSJON):\n";
+                text += `Min oppsummering: "${studentPortfolio.clinicReflection}"\n\n`;
+            }
+
+            if (studentPortfolio.pubertyReflection) {
+                text += "🧠 PUBERTETSGUIDEN:\n";
+                text += `Valgt fokusområde: ${studentPortfolio.pubertyFocus}\n`;
+                text += `Min refleksjon: "${studentPortfolio.pubertyReflection}"\n\n`;
+            }
+
+            if (studentPortfolio.faqReflection) {
+                text += "🌈 SEKSUALITET & IDENTITET (FAQ):\n";
+                text += `Min refleksjon: "${studentPortfolio.faqReflection}"\n\n`;
+            }
+
+            if (studentPortfolio.socialReflection) {
+                text += "📱 SOSIALE MEDIER & SELVBILDE:\n";
+                text += `Min refleksjon: "${studentPortfolio.socialReflection}"\n\n`;
+            }
+
+            document.getElementById('portfolio-text').value = text;
+        }
+
+        function copyPortfolio() {
+            const textarea = document.getElementById('portfolio-text');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast("Notatet er kopiert! Du kan nå lime det inn (Ctrl+V eller Cmd+V) der læreren ønsker.");
+            } catch (err) {
+                showToast("Kunne ikke kopiere automatisk. Vennligst marker teksten og kopier selv.", "error");
+            }
+        }
+
+        // ==========================================
+        // GENERELL CHAT-FUNKSJONALITET (Modul 1, 2, 3 og 8)
+        // ==========================================
+        let chatScores = {};
+        
+        function initChat(container) {
+            chatScores = {};
+            Object.keys(currentTopic.profiles).forEach(key => { chatScores[key] = 0; });
+            
+            container.innerHTML = `
+                <div class="w-full max-w-md bg-slate-50 border border-slate-200 rounded-3xl overflow-hidden shadow-inner flex flex-col h-[75vh] min-h-[500px] max-h-[750px]">
+                    <div class="bg-indigo-100 p-3 sm:p-4 border-b border-indigo-200 flex items-center">
+                        <div class="w-10 h-10 bg-indigo-300 rounded-full flex items-center justify-center text-indigo-700 font-bold mr-3"><i class="fa-solid fa-user"></i></div>
+                        <div><p class="font-bold text-slate-800">Venn</p><p class="text-xs text-indigo-600">Aktiv nå</p></div>
+                    </div>
+                    <div id="chat-window" class="flex-grow p-3 sm:p-4 overflow-y-auto flex flex-col space-y-2 no-scrollbar"></div>
+                    <div id="chat-controls" class="p-2 sm:p-4 bg-white border-t border-slate-200"></div>
+                </div>
+            `;
+            processChatStep();
+        }
+
+        function processChatStep() {
+            const step = currentTopic.chatScript[currentState];
+            if(!step) return;
+
+            const chatWindow = document.getElementById('chat-window');
+            const controls = document.getElementById('chat-controls');
+            controls.innerHTML = '';
+
+            if (step.sender === 'friend') {
+                const typingId = 'typing-' + Date.now();
+                chatWindow.innerHTML += `<div id="${typingId}" class="chat-bubble chat-friend text-sm text-slate-500 italic">Skriver...</div>`;
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+
+                setTimeout(() => {
+                    document.getElementById(typingId).remove();
+                    let messageText = step.text.replace('{navn}', userName);
+                    chatWindow.innerHTML += `<div class="chat-bubble chat-friend">${messageText}</div>`;
+                    chatWindow.scrollTop = chatWindow.scrollHeight;
+                    
+                    if(step.end) {
+                        let maxStyleKey = Object.keys(chatScores).reduce((a, b) => chatScores[a] > chatScores[b] ? a : b);
+                        currentChatProfile = currentTopic.profiles[maxStyleKey];
+
+                        chatWindow.innerHTML += `
+                            <div class="mt-6 mb-2 text-sm text-slate-700 bg-white p-4 sm:p-5 rounded-2xl border-2 border-indigo-200 shadow-md fade-in w-full max-w-[95%] mx-auto">
+                                <div class="flex items-center justify-center w-10 h-10 bg-indigo-100 text-indigo-600 rounded-full mb-2 mx-auto text-lg"><i class="fa-solid ${currentChatProfile.icon}"></i></div>
+                                <h4 class="text-center font-black text-indigo-900 text-base mb-1">Din chat-profil: ${currentChatProfile.title}</h4>
+                                <p class="text-center text-slate-600 text-xs mb-4">${currentChatProfile.desc}</p>
+                                <div class="pt-4 border-t border-slate-200 text-left">
+                                    <label class="block text-sm font-bold text-indigo-900 mb-1">Din refleksjon:</label>
+                                    <textarea id="reflection-text" rows="3" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-700 text-sm" placeholder="Hva tenker du om denne samtalen?" oninput="checkReflection('reflection-text', 'finish-chat-btn')"></textarea>
+                                </div>
+                            </div>
+                        `;
+                        chatWindow.scrollTop = chatWindow.scrollHeight;
+                        controls.innerHTML = `
+                            <button id="finish-chat-btn" disabled onclick="completeActivity()" class="w-full bg-slate-300 text-slate-500 font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center cursor-not-allowed text-sm">
+                                <i class="fa-solid fa-lock mr-2"></i> Skriv refleksjon for å fullføre
+                            </button>
+                        `;
+                    } else if (step.jumpTo) {
+                        currentState = step.jumpTo;
+                        processChatStep();
+                    } else {
+                        currentState++;
+                        processChatStep();
+                    }
+                }, 1500);
+            } 
+            else if (step.sender === 'user') {
+                controls.innerHTML = `<p class="text-xs font-bold text-slate-400 mb-2 uppercase text-center">Hva svarer du?</p>`;
+                let shuffledChoices = [...step.choices].sort(() => 0.5 - Math.random());
+                shuffledChoices.forEach(choice => {
+                    controls.innerHTML += `
+                        <button onclick="selectChatChoice('${choice.text}', ${choice.nextIndex}, '${choice.style}')" class="w-full text-left p-2.5 mb-2 bg-indigo-50 border border-indigo-100 rounded-xl hover:bg-indigo-600 hover:text-white transition font-semibold text-slate-700 text-xs sm:text-sm">
+                            ${choice.text}
+                        </button>
+                    `;
+                });
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+        }
+
+        function selectChatChoice(text, nextIndex, style) {
+            if(style && chatScores[style] !== undefined) chatScores[style]++;
+            const chatWindow = document.getElementById('chat-window');
+            chatWindow.innerHTML += `<div class="chat-bubble chat-user">${text}</div>`;
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            currentState = nextIndex;
+            processChatStep();
+        }
+
+        // ==========================================
+        // MODUS 7: SOSIALE MEDIER & SELVBILDE HUB
+        // ==========================================
+        let socialArticlesRead = 0;
+        let readSocialIds = [];
+
+        function initSocialHub(container) {
+            socialArticlesRead = 0;
+            readSocialIds = [];
+            
+            container.innerHTML = `
+                <div id="social-phase-1" class="w-full max-w-4xl fade-in mx-auto">
+                    <div class="text-center mb-8">
+                        <div class="w-16 h-16 bg-pink-100 text-pink-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm">
+                            <i class="fa-solid fa-mobile"></i>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">Sosiale Medier & Selvbilde</h3>
+                        <p class="text-slate-600 mb-6 max-w-2xl mx-auto">Internett er gøy, men det kan også være skikkelig slitsomt. Les minst 3 temaer under for å fullføre oppdraget.</p>
+                        
+                        <div class="max-w-md mx-auto bg-slate-200 rounded-full h-3 mb-2 overflow-hidden">
+                            <div id="social-progress-bar" class="bg-pink-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p id="social-progress-text" class="text-sm font-bold text-pink-600">Lest: 0 / 3</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+                        ${currentTopic.articles.map((art) => `
+                            <div id="social-btn-${art.id}" onclick="openSocialArticle('${art.id}')" class="clinic-card bg-white border-2 border-slate-200 rounded-2xl p-4 text-center flex flex-col items-center justify-center min-h-[160px] relative overflow-hidden">
+                                <div id="social-check-${art.id}" class="absolute top-2 right-2 text-emerald-500 hidden"><i class="fa-solid fa-circle-check text-xl"></i></div>
+                                <div class="w-12 h-12 ${art.bg} ${art.color} rounded-full flex items-center justify-center text-2xl mb-3 transition-transform">
+                                    <i class="fa-solid ${art.icon}"></i>
+                                </div>
+                                <span class="font-bold text-slate-700 text-sm sm:text-base leading-tight">${art.title}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div id="social-reflection-container" class="hidden pt-6 border-t border-slate-200 text-left mb-6 fade-in max-w-2xl mx-auto">
+                        <label for="social-reflection" class="block text-base font-bold text-pink-900 mb-1">Kort refleksjon:</label>
+                        <p class="text-sm text-slate-600 mb-3 italic">Hvordan tror du det perfekte innholdet vi ser påvirker ungdoms psykiske helse?</p>
+                        <textarea id="social-reflection" rows="3" class="w-full p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-pink-500 outline-none text-slate-700 text-sm" placeholder="Skriv svaret ditt her..." oninput="checkReflection('social-reflection', 'finish-social-btn')"></textarea>
+                        
+                        <button id="finish-social-btn" disabled onclick="completeActivity()" class="w-full mt-4 bg-slate-300 text-slate-500 font-bold py-4 px-8 rounded-xl shadow-md transition cursor-not-allowed">
+                            <i class="fa-solid fa-lock mr-2"></i> Skriv refleksjon for å fullføre
+                        </button>
+                    </div>
+                </div>
+
+                <div id="social-article-view" class="hidden w-full max-w-3xl fade-in mx-auto"></div>
+            `;
+        }
+
+        function openSocialArticle(id) {
+            const article = currentTopic.articles.find(a => a.id === id);
+            
+            if (!readSocialIds.includes(id)) {
+                readSocialIds.push(id);
+                socialArticlesRead++;
+                
+                document.getElementById(`social-check-${id}`).classList.remove('hidden');
+                document.getElementById(`social-btn-${id}`).classList.add('border-emerald-200', 'bg-emerald-50');
+                
+                let progress = Math.min((socialArticlesRead / 3) * 100, 100);
+                document.getElementById('social-progress-bar').style.width = `${progress}%`;
+                document.getElementById('social-progress-text').innerText = `Lest: ${socialArticlesRead} / 3`;
+
+                if (socialArticlesRead >= 3) {
+                    document.getElementById('social-reflection-container').classList.remove('hidden');
+                }
+            }
+
+            document.getElementById('social-phase-1').classList.add('hidden');
+            const view = document.getElementById('social-article-view');
+            view.classList.remove('hidden');
+            
+            view.innerHTML = `
+                <button onclick="closeSocialArticle()" class="text-slate-500 hover:text-pink-600 font-bold mb-6 flex items-center transition">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Tilbake til oversikten
+                </button>
+                
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 ${article.bg} rounded-bl-full opacity-50 -z-10"></div>
+                    <div class="flex items-center mb-6 border-b border-slate-100 pb-6">
+                        <div class="w-16 h-16 ${article.bg} ${article.color} rounded-2xl flex items-center justify-center text-3xl mr-5 shadow-sm">
+                            <i class="fa-solid ${article.icon}"></i>
+                        </div>
+                        <h2 class="text-3xl font-extrabold text-slate-800">${article.title}</h2>
+                    </div>
+                    <div class="prose prose-lg prose-indigo text-slate-700 leading-relaxed">
+                        ${article.content}
+                    </div>
+                </div>
+                <button onclick="closeSocialArticle()" class="w-full mt-6 bg-slate-800 text-white font-bold py-4 rounded-xl shadow-md hover:bg-slate-700 transition">
+                    Har forstått - Tilbake
+                </button>
+            `;
+        }
+
+        function closeSocialArticle() {
+            document.getElementById('social-article-view').classList.add('hidden');
+            document.getElementById('social-phase-1').classList.remove('hidden');
+        }
+
+
+        // ==========================================
+        // MODUS 9: AVSLUTTENDE TEST (SKRIVEOPPGAVE)
+        // ==========================================
+        function initFinalTest(container) {
+            container.innerHTML = `
+                <div class="w-full max-w-4xl fade-in mx-auto bg-white rounded-3xl p-6 sm:p-10 border-2 border-indigo-100 shadow-sm relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 w-40 h-40 bg-indigo-50 rounded-full opacity-50 -z-10"></div>
+                    
+                    <div class="text-center mb-8">
+                        <i class="fa-solid fa-graduation-cap text-5xl text-indigo-500 mb-4 drop-shadow-sm"></i>
+                        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-800 mb-2">Din avsluttende test</h2>
+                        <p class="text-slate-600">Her skal du vise hva du har lært. Besvarelsen lagres automatisk øverst i ditt Notat.</p>
+                    </div>
+
+                    <div class="bg-indigo-50 p-6 rounded-2xl mb-8 border border-indigo-100 shadow-inner">
+                        <h4 class="font-extrabold text-indigo-900 mb-2 flex items-center"><i class="fa-solid fa-lightbulb text-amber-500 mr-2"></i> Skriv en sammenhengende tekst der du svarer på dette:</h4>
+                        <ul class="list-disc pl-5 text-indigo-800 text-sm sm:text-base space-y-2 mt-3">
+                            <li>Hva tenker du er det <strong>viktigste</strong> man kan gjøre for å beskytte sin egen og andres psykiske helse på sosiale medier?</li>
+                            <li>Hvorfor er det viktig å snakke sammen og være helt sikker på at begge har lyst (<strong>samtykke</strong>) når man er intime?</li>
+                            <li>Hvis en venn har det vanskelig (f.eks stress, rykter, grenser), hva er <strong>ditt beste tips</strong> til hvordan man kan være en god støttespiller?</li>
+                        </ul>
+                    </div>
+
+                    <div class="relative">
+                        <textarea id="final-test-text" rows="10" class="w-full p-5 border-2 border-slate-300 rounded-xl focus:ring-2 focus:border-indigo-500 outline-none text-slate-700 leading-relaxed font-medium text-base shadow-sm" placeholder="Start å skrive din besvarelse her..." oninput="checkFinalTestLength()"></textarea>
+                    </div>
+                    
+                    <div class="flex justify-between items-center text-sm font-bold text-slate-500 mb-6 mt-2 px-2">
+                        <span id="word-count" class="text-indigo-600">0 ord</span>
+                        <span>Krav: Minst 150 ord for å levere</span>
+                    </div>
+
+                    <div class="mt-2 mb-8 bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-inner">
+                        <label for="final-optional-question" class="block text-base font-bold text-indigo-900 mb-2 flex items-center">
+                            <i class="fa-solid fa-circle-question text-indigo-500 mr-2"></i> Noe du lurer på? (Valgfritt)
+                        </label>
+                        <p class="text-sm text-slate-600 mb-3 italic">
+                            Er det noe fra temaene vi har gått gjennom, eller andre ting om kropp og helse, du ønsker svar på? Spørsmålet leses kun av læreren og besvares privat i tilbakemeldingen på denne oppgaven (aldri foran klassen).
+                        </p>
+                        <textarea id="final-optional-question" rows="3" class="w-full p-4 border-2 border-slate-300 rounded-xl focus:ring-2 focus:border-indigo-500 outline-none text-slate-700 text-sm shadow-sm" placeholder="Skriv spørsmålet ditt her..."></textarea>
+                    </div>
+
+                    <button id="finish-final-btn" disabled onclick="completeActivity()" class="w-full bg-slate-300 text-slate-500 font-bold py-4 rounded-xl shadow-md transition cursor-not-allowed text-lg">
+                        <i class="fa-solid fa-lock mr-2"></i> Skriv mer for å levere
+                    </button>
+                </div>
+            `;
+        }
+
+        function checkFinalTestLength() {
+            const text = document.getElementById('final-test-text').value.trim();
+            const words = text === "" ? 0 : text.split(/\s+/).length;
+            document.getElementById('word-count').innerText = `${words} ord`;
+
+            const btn = document.getElementById('finish-final-btn');
+            if (words >= 150) {
+                btn.disabled = false;
+                btn.classList.remove('bg-slate-300', 'text-slate-500', 'cursor-not-allowed');
+                btn.classList.add('bg-emerald-500', 'text-white', 'hover:bg-emerald-600');
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i> Lever skriveoppgaven';
+                document.getElementById('word-count').classList.add('text-emerald-600');
+                document.getElementById('word-count').classList.remove('text-indigo-600');
+            } else {
+                btn.disabled = true;
+                btn.classList.add('bg-slate-300', 'text-slate-500', 'cursor-not-allowed');
+                btn.classList.remove('bg-emerald-500', 'text-white', 'hover:bg-emerald-600');
+                btn.innerHTML = '<i class="fa-solid fa-lock mr-2"></i> Skriv mer for å levere';
+                document.getElementById('word-count').classList.remove('text-emerald-600');
+                document.getElementById('word-count').classList.add('text-indigo-600');
+            }
+        }
+
+        // ==========================================
+        // HJELPEFUNKSJON FOR REFLEKSJONSKNAPPER
+        // ==========================================
+        function checkReflection(inputId, btnId) {
+            const text = document.getElementById(inputId).value.trim();
+            const btn = document.getElementById(btnId);
+            
+            if (text.length > 5) {
+                btn.disabled = false;
+                btn.classList.remove('bg-slate-300', 'text-slate-500', 'cursor-not-allowed');
+                btn.classList.add('bg-emerald-500', 'text-white', 'hover:bg-emerald-600');
+                btn.innerHTML = '<i class="fa-solid fa-check mr-2"></i> Fullfør oppdraget';
+            } else {
+                btn.disabled = true;
+                btn.classList.add('bg-slate-300', 'text-slate-500', 'cursor-not-allowed');
+                btn.classList.remove('bg-emerald-500', 'text-white', 'hover:bg-emerald-600');
+                btn.innerHTML = '<i class="fa-solid fa-lock mr-2"></i> Skriv refleksjon for å fullføre';
+            }
+        }
+
+        // ==========================================
+        // RESTAURERT LOGIKK FOR KLINIKK, PUBERTET OG FAQ
+        // ==========================================
+
+        function initClinic(container) {
+            container.innerHTML = `
+                <div id="clinic-phase-1" class="w-full max-w-4xl fade-in mx-auto">
+                    <div class="text-center mb-8">
+                        <h3 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">1. Venterommet (Opplæring)</h3>
+                        <p class="text-slate-600">Trykk på metodene for en rask oppfriskning. Deretter skal du gi råd til ungdommer som trenger hjelp.</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-8">
+                        ${currentTopic.methods.map((m, idx) => `
+                            <div id="method-btn-${idx}" onclick="showMethodInfo(${idx})" class="clinic-card bg-white border-2 border-slate-200 rounded-2xl p-4 text-center flex flex-col items-center justify-center h-32">
+                                <div class="w-10 h-10 ${m.bg} ${m.color} rounded-full flex items-center justify-center text-xl mb-2">
+                                    <i class="fa-solid ${m.icon}"></i>
+                                </div>
+                                <span class="font-bold text-slate-700 text-sm sm:text-base leading-tight">${m.name}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div id="method-info-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8 min-h-[200px] flex items-center justify-center text-center shadow-inner">
+                        <p class="text-slate-400 font-bold uppercase tracking-widest"><i class="fa-solid fa-hand-pointer mr-2"></i> Velg en metode over for å lese mer</p>
+                    </div>
+
+                    <div class="mt-8 flex justify-end">
+                        <button id="start-cases-btn" onclick="startClinicCases()" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-xl shadow-md hover:bg-indigo-700 transition flex items-center">
+                            Ta inn første pasient <i class="fa-solid fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="clinic-phase-2" class="w-full max-w-2xl hidden mx-auto"></div>
+            `;
+        }
+
+        function showMethodInfo(index) {
+            const method = currentTopic.methods[index];
+            document.querySelectorAll('.clinic-card').forEach(c => c.classList.remove('active'));
+            document.getElementById(`method-btn-${index}`).classList.add('active');
+
+            document.getElementById('method-info-box').innerHTML = `
+                <div class="fade-in w-full text-left">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 ${method.bg} ${method.color} rounded-full flex items-center justify-center text-2xl mr-4">
+                            <i class="fa-solid ${method.icon}"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-800">${method.name}</h3>
+                    </div>
+                    <p class="text-slate-700 text-lg mb-4">${method.desc}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl">
+                            <strong class="text-emerald-800 block mb-1"><i class="fa-solid fa-thumbs-up mr-1"></i> Fordel</strong>
+                            <span class="text-emerald-900 text-sm">${method.pros}</span>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-100 p-4 rounded-xl">
+                            <strong class="text-rose-800 block mb-1"><i class="fa-solid fa-thumbs-down mr-1"></i> Bakdel / Viktig</strong>
+                            <span class="text-rose-900 text-sm">${method.cons}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startClinicCases() {
+            currentState = 0;
+            document.getElementById('clinic-phase-1').classList.add('hidden');
+            const phase2 = document.getElementById('clinic-phase-2');
+            phase2.classList.remove('hidden');
+            phase2.classList.add('fade-in');
+            renderClinicCase();
+        }
+
+        function renderClinicCase() {
+            const container = document.getElementById('clinic-phase-2');
+            
+            if (currentState >= currentTopic.cases.length) {
+                container.innerHTML = `
+                    <div class="text-center fade-in bg-white p-8 rounded-3xl border-2 border-emerald-200">
+                        <i class="fa-solid fa-user-check text-6xl text-emerald-500 mb-4"></i>
+                        <h2 class="text-3xl font-bold text-slate-800 mb-4">Godt jobbet, Helsesykepleier!</h2>
+                        <p class="text-slate-600 mb-8">Du ga kjempegode råd til ungdommene. Prevensjon handler om å finne det som passer best til hver enkelts liv og behov.</p>
+                        
+                        <div class="pt-4 border-t border-slate-200 text-left mb-6">
+                            <label for="clinic-reflection" class="block text-base font-bold text-indigo-900 mb-1">Kort refleksjon:</label>
+                            <p class="text-sm text-slate-600 mb-3 italic">Hva tenker du er den vanligste feilen eller misforståelsen ungdom gjør når det gjelder prevensjon?</p>
+                            <textarea id="clinic-reflection" rows="3" class="w-full p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-700 text-sm" placeholder="Skriv svaret ditt her..." oninput="checkReflection('clinic-reflection', 'finish-clinic-btn')"></textarea>
+                        </div>
+
+                        <button id="finish-clinic-btn" disabled onclick="completeActivity()" class="w-full bg-slate-300 text-slate-500 font-bold py-4 px-8 rounded-xl shadow-md transition cursor-not-allowed">
+                            <i class="fa-solid fa-lock mr-2"></i> Skriv refleksjon for å fullføre
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            const caseData = currentTopic.cases[currentState];
+            let shuffledChoices = caseData.choices.map((choice, idx) => ({choice, originalIndex: idx})).sort(() => 0.5 - Math.random());
+            
+            const optionsHtml = shuffledChoices.map(item => `
+                <button id="clinic-opt-${currentState}-${item.originalIndex}" onclick="checkClinicAnswer(${item.originalIndex})" class="clinic-choice-btn w-full text-left p-4 mb-3 bg-white border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 rounded-2xl transition shadow-sm font-semibold text-slate-700 text-sm sm:text-base leading-relaxed">
+                    ${item.choice.text}
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <span class="bg-indigo-100 text-indigo-700 px-4 py-1 rounded-full text-sm font-bold uppercase tracking-widest">Pasient ${currentState + 1} av ${currentTopic.cases.length}</span>
+                    </div>
+
+                    <div class="bg-slate-100 p-6 rounded-2xl border border-slate-200 mb-8 relative shadow-inner">
+                        <div class="absolute -top-5 left-6 w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center text-white border-4 border-white shadow-sm">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <p class="text-lg sm:text-xl font-semibold text-slate-800 leading-relaxed mt-2 italic">"${caseData.text}"</p>
+                    </div>
+
+                    <p class="text-sm font-bold text-slate-500 uppercase tracking-widest mb-4 text-center">Hvilket råd gir du?</p>
+                    
+                    <div class="flex flex-col mb-6" id="clinic-options-container">
+                        ${optionsHtml}
+                    </div>
+
+                    <div id="clinic-feedback" class="hidden rounded-2xl p-6 text-left font-medium shadow-sm mb-6 fade-in"></div>
+                    
+                    <button id="next-patient-btn" onclick="nextClinicCase()" class="hidden w-full bg-slate-800 text-white font-bold py-4 rounded-xl shadow-md hover:bg-slate-700 transition">
+                        Neste pasient <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function checkClinicAnswer(choiceIndex) {
+            const caseData = currentTopic.cases[currentState];
+            const choice = caseData.choices[choiceIndex];
+            const isBest = choice.isBest;
+            
+            const feedbackBox = document.getElementById('clinic-feedback');
+            const nextBtn = document.getElementById('next-patient-btn');
+            const clickedBtn = document.getElementById(`clinic-opt-${currentState}-${choiceIndex}`);
+
+            document.querySelectorAll('.clinic-choice-btn').forEach(btn => {
+                btn.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50', 'border-amber-500', 'bg-amber-50');
+            });
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-rose-100', 'text-rose-900', 'bg-amber-100', 'text-amber-900');
+            
+            if (isBest) {
+                clickedBtn.classList.add('border-emerald-500', 'bg-emerald-50');
+                feedbackBox.classList.add('bg-emerald-100', 'text-emerald-900', 'border', 'border-emerald-200');
+                feedbackBox.innerHTML = `
+                    <div class="flex items-start">
+                        <i class="fa-solid fa-check-circle text-emerald-600 text-2xl mr-4 mt-1"></i>
+                        <div>
+                            <strong class="block mb-1 text-lg">Helt riktig råd!</strong>
+                            <p>${choice.feedback}</p>
+                        </div>
+                    </div>
+                `;
+                nextBtn.classList.remove('hidden');
+                
+                document.querySelectorAll('.clinic-choice-btn').forEach(btn => {
+                    if (btn.id !== `clinic-opt-${currentState}-${choiceIndex}`) {
+                        btn.style.opacity = '0.4';
+                        btn.style.pointerEvents = 'none';
+                    }
+                });
+            } else {
+                const color = choice.feedback.includes("Farlig") || choice.feedback.includes("Feil") ? 'rose' : 'amber';
+                
+                clickedBtn.classList.add(`border-${color}-500`, `bg-${color}-50`);
+                feedbackBox.classList.add(`bg-${color}-100`, `text-${color}-900`, 'border', `border-${color}-200`);
+                feedbackBox.innerHTML = `
+                    <div class="flex items-start">
+                        <i class="fa-solid fa-triangle-exclamation text-${color}-500 text-2xl mr-4 mt-1"></i>
+                        <div>
+                            <strong class="block mb-1 text-lg">Ikke det beste valget.</strong>
+                            <p>${choice.feedback}</p>
+                            <p class="mt-2 text-sm italic font-bold">Prøv et annet råd!</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function nextClinicCase() {
+            currentState++;
+            renderClinicCase();
+        }
+
+        // ==========================================
+        // PUBERTETSGUIDEN (Kropp)
+        // ==========================================
+        let pubRead = 0;
+        let pubIds = [];
+        let pubArt = [];
+        let pubMyths = [];
+
+        function initPubertyHub(container) {
+            pubRead = 0;
+            pubIds = [];
+            
+            container.innerHTML = `
+                <div id="pub-start" class="w-full max-w-2xl fade-in mx-auto">
+                    <div class="text-center mb-8">
+                        <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm">
+                            <i class="fa-solid fa-person-half-dress"></i>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-4">Hvilken kropp vil du lære mest om?</h3>
+                        <p class="text-slate-600 mb-8 leading-relaxed">Puberteten er spennende, men kroppen kan også føles rar og fremmed. Her får du velge hvilket dypdykk du vil ta i dag.</p>
+                    </div>
+                    
+                    <div class="flex flex-col space-y-4">
+                        <button onclick="selPub('girl', 'Fokus: Jentekroppen')" class="group flex items-center p-4 sm:p-6 bg-white border-2 border-rose-100 hover:border-rose-400 rounded-2xl shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center text-2xl mr-4 group-hover:scale-110 transition"><i class="fa-solid fa-venus"></i></div>
+                            <div class="text-left">
+                                <h4 class="text-lg font-bold text-slate-800">Fokus på jentekroppen</h4>
+                                <p class="text-sm text-slate-500">Mensen, smerter, bryster og utflod.</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right ml-auto text-slate-300 group-hover:text-rose-500 transition"></i>
+                        </button>
+
+                        <button onclick="selPub('boy', 'Fokus: Guttekroppen')" class="group flex items-center p-4 sm:p-6 bg-white border-2 border-blue-100 hover:border-blue-400 rounded-2xl shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center text-2xl mr-4 group-hover:scale-110 transition"><i class="fa-solid fa-mars"></i></div>
+                            <div class="text-left">
+                                <h4 class="text-lg font-bold text-slate-800">Fokus på guttekroppen</h4>
+                                <p class="text-sm text-slate-500">Ereksjon, stemmeskifte, testikler og hygiene.</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right ml-auto text-slate-300 group-hover:text-blue-500 transition"></i>
+                        </button>
+
+                        <button onclick="selPub('all', 'Fokus: Begge to (Alt)')" class="group flex items-center p-4 sm:p-6 bg-white border-2 border-purple-100 hover:border-purple-400 rounded-2xl shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 bg-purple-100 text-purple-500 rounded-full flex items-center justify-center text-2xl mr-4 group-hover:scale-110 transition"><i class="fa-solid fa-infinity"></i></div>
+                            <div class="text-left">
+                                <h4 class="text-lg font-bold text-slate-800">Vis meg alt!</h4>
+                                <p class="text-sm text-slate-500">Kjør hele pakka for begge kropper.</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right ml-auto text-slate-300 group-hover:text-purple-500 transition"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="pub-main" class="hidden w-full max-w-4xl fade-in mx-auto"></div>
+                <div id="pub-article" class="hidden w-full max-w-3xl fade-in mx-auto"></div>
+                <div id="pub-myth" class="hidden w-full max-w-2xl fade-in mx-auto"></div>
+            `;
+        }
+
+        function selPub(target, logName) {
+            studentPortfolio.pubertyFocus = logName;
+            if (target === 'all') {
+                pubArt = currentTopic.articles;
+                pubMyths = currentTopic.myths;
+            } else {
+                pubArt = currentTopic.articles.filter(a => a.target === 'all' || a.target === target);
+                pubMyths = currentTopic.myths.filter(m => m.target === 'all' || m.target === target);
+            }
+            document.getElementById('pub-start').classList.add('hidden');
+            renderPubMain();
+        }
+
+        function renderPubMain() {
+            const main = document.getElementById('pub-main');
+            main.classList.remove('hidden');
+            
+            main.innerHTML = `
+                <div class="text-center mb-8">
+                    <span class="bg-indigo-100 text-indigo-800 px-4 py-1 rounded-full font-bold text-sm mb-4 inline-block tracking-widest uppercase">${studentPortfolio.pubertyFocus}</span>
+                    <h3 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">Faktabasen</h3>
+                    <p class="text-slate-600 mb-4">Her finner du den tryggeste informasjonen om puberteten. Du må lese minst 3 emner for å låse opp Myteknuseren.</p>
+                    
+                    <div class="max-w-md mx-auto bg-slate-200 rounded-full h-3 mb-2 overflow-hidden">
+                        <div id="puberty-progress-bar" class="bg-indigo-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="puberty-progress-text" class="text-sm font-bold text-indigo-600">Lest: 0 / 3</p>
+                </div>
+                
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+                    ${pubArt.map((art) => `
+                        <div id="p-btn-${art.id}" onclick="openPub('${art.id}')" class="clinic-card bg-white border-2 border-slate-200 rounded-2xl p-4 text-center flex flex-col items-center justify-center min-h-[160px] relative overflow-hidden">
+                            <div id="p-check-${art.id}" class="absolute top-2 right-2 text-emerald-500 hidden"><i class="fa-solid fa-circle-check text-xl"></i></div>
+                            <div class="w-12 h-12 ${art.bg} ${art.color} rounded-full flex items-center justify-center text-2xl mb-3 transition-transform">
+                                <i class="fa-solid ${art.icon}"></i>
+                            </div>
+                            <span class="font-bold text-slate-700 text-sm sm:text-base leading-tight">${art.title}</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="flex justify-center mt-8">
+                    <button id="start-myths-btn" disabled onclick="startMyths()" class="bg-slate-300 text-slate-500 font-bold py-4 px-8 rounded-xl shadow-md transition flex items-center cursor-not-allowed">
+                        <i class="fa-solid fa-lock mr-2"></i> Lås opp Myteknuseren
+                    </button>
+                </div>
+            `;
+        }
+
+        function openPub(id) {
+            const article = pubArt.find(a => a.id === id);
+            
+            if (!pubIds.includes(id)) {
+                pubIds.push(id);
+                pubRead++;
+                
+                document.getElementById(`p-check-${id}`).classList.remove('hidden');
+                document.getElementById(`p-btn-${id}`).classList.add('border-emerald-200', 'bg-emerald-50');
+                
+                let progress = Math.min((pubRead / 3) * 100, 100);
+                document.getElementById('puberty-progress-bar').style.width = `${progress}%`;
+                document.getElementById('puberty-progress-text').innerText = `Lest: ${pubRead} / 3`;
+
+                if (pubRead >= 3) {
+                    const btn = document.getElementById('start-myths-btn');
+                    btn.disabled = false;
+                    btn.classList.remove('bg-slate-300', 'text-slate-500', 'cursor-not-allowed');
+                    btn.classList.add('bg-indigo-600', 'text-white', 'hover:bg-indigo-700', 'pulse-anim');
+                    btn.innerHTML = 'Start Myteknuseren <i class="fa-solid fa-bolt ml-2"></i>';
+                }
+            }
+
+            document.getElementById('pub-main').classList.add('hidden');
+            const view = document.getElementById('pub-article');
+            view.classList.remove('hidden');
+            
+            view.innerHTML = `
+                <button onclick="closePub()" class="text-slate-500 hover:text-indigo-600 font-bold mb-6 flex items-center transition">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Tilbake til faktabasen
+                </button>
+                
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 ${article.bg} rounded-bl-full opacity-50 -z-10"></div>
+                    
+                    <div class="flex items-center mb-6 border-b border-slate-100 pb-6">
+                        <div class="w-16 h-16 ${article.bg} ${article.color} rounded-2xl flex items-center justify-center text-3xl mr-5 shadow-sm">
+                            <i class="fa-solid ${article.icon}"></i>
+                        </div>
+                        <h2 class="text-3xl font-extrabold text-slate-800">${article.title}</h2>
+                    </div>
+                    
+                    <div class="prose prose-lg prose-indigo text-slate-700 leading-relaxed">
+                        ${article.content}
+                    </div>
+                </div>
+                
+                <button onclick="closePub()" class="w-full mt-6 bg-slate-800 text-white font-bold py-4 rounded-xl shadow-md hover:bg-slate-700 transition">
+                    Har forstått - Tilbake
+                </button>
+            `;
+        }
+
+        function closePub() {
+            document.getElementById('pub-article').classList.add('hidden');
+            document.getElementById('pub-main').classList.remove('hidden');
+        }
+
+        function startMyths() {
+            currentState = 0;
+            pubMyths = pubMyths.sort(() => 0.5 - Math.random());
+            
+            document.getElementById('pub-main').classList.add('hidden');
+            document.getElementById('pub-article').classList.add('hidden');
+            
+            const view = document.getElementById('pub-myth');
+            view.classList.remove('hidden');
+            renderMyth();
+        }
+
+        function renderMyth() {
+            const view = document.getElementById('pub-myth');
+            
+            if (currentState >= pubMyths.length) {
+                view.innerHTML = `
+                    <div class="text-center fade-in bg-white p-8 rounded-3xl border-2 border-emerald-200">
+                        <i class="fa-solid fa-brain text-6xl text-emerald-500 mb-4"></i>
+                        <h2 class="text-3xl font-bold text-slate-800 mb-4">Du har peiling!</h2>
+                        <p class="text-slate-600 mb-8">Nå vet du hva som er sant og usant om puberteten. Kroppen er rar, men helt fantastisk.</p>
+                        
+                        <div class="pt-4 border-t border-slate-200 text-left mb-6">
+                            <label for="puberty-reflection" class="block text-base font-bold text-indigo-900 mb-1">Kort refleksjon:</label>
+                            <p class="text-sm text-slate-600 mb-3 italic">Hva tenker du er det rareste, skumleste eller mest spennende med puberteten?</p>
+                            <textarea id="puberty-reflection" rows="3" class="w-full p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-700 text-sm" placeholder="Skriv svaret ditt her..." oninput="checkReflection('puberty-reflection', 'finish-puberty-btn')"></textarea>
+                        </div>
+
+                        <button id="finish-puberty-btn" disabled onclick="completeActivity()" class="w-full bg-slate-300 text-slate-500 font-bold py-4 px-8 rounded-xl shadow-md transition cursor-not-allowed">
+                            <i class="fa-solid fa-lock mr-2"></i> Skriv refleksjon for å fullføre
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const myth = pubMyths[currentState];
+            
+            view.innerHTML = `
+                <div class="text-center fade-in">
+                    <span class="inline-block bg-indigo-100 text-indigo-800 px-4 py-1 rounded-full font-bold text-sm mb-6 uppercase tracking-widest">Påstand ${currentState + 1} av ${pubMyths.length}</span>
+                    
+                    <div class="bg-white border-2 border-slate-200 rounded-3xl p-8 sm:p-10 shadow-sm mb-8">
+                        <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 leading-snug">"${myth.text}"</h3>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-8" id="myth-buttons">
+                        <button onclick="checkMyth(true)" class="bg-white border-2 border-slate-200 py-6 rounded-2xl font-extrabold text-emerald-600 hover:bg-emerald-50 hover:border-emerald-400 transition text-lg shadow-sm">
+                            <i class="fa-solid fa-check-circle mr-2 text-3xl mb-2 block"></i> FAKTA
+                        </button>
+                        <button onclick="checkMyth(false)" class="bg-white border-2 border-slate-200 py-6 rounded-2xl font-extrabold text-rose-500 hover:bg-rose-50 hover:border-rose-400 transition text-lg shadow-sm">
+                            <i class="fa-solid fa-circle-xmark mr-2 text-3xl mb-2 block"></i> MYTE
+                        </button>
+                    </div>
+
+                    <div id="myth-feedback" class="hidden rounded-2xl p-6 text-left font-medium shadow-sm mb-6 fade-in"></div>
+                    
+                    <button id="next-myth-btn" onclick="currentState++; renderMyth()" class="hidden w-full bg-slate-800 text-white font-bold py-4 rounded-xl shadow-md hover:bg-slate-700 transition">
+                        Neste påstand <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function checkMyth(userGuess) {
+            const myth = pubMyths[currentState];
+            const isCorrect = userGuess === myth.isTrue;
+            
+            const feedbackBox = document.getElementById('myth-feedback');
+            const nextBtn = document.getElementById('next-myth-btn');
+            
+            document.getElementById('myth-buttons').style.opacity = '0.4';
+            document.getElementById('myth-buttons').style.pointerEvents = 'none';
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-rose-100', 'text-rose-900');
+            
+            if (isCorrect) {
+                feedbackBox.classList.add('bg-emerald-100', 'text-emerald-900', 'border', 'border-emerald-200');
+                feedbackBox.innerHTML = `
+                    <div class="flex items-start">
+                        <i class="fa-solid fa-star text-emerald-600 text-3xl mr-4 mt-1"></i>
+                        <div>
+                            <strong class="block mb-1 text-xl">Riktig!</strong>
+                            <p class="text-emerald-800">${myth.feedback}</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                feedbackBox.classList.add('bg-rose-100', 'text-rose-900', 'border', 'border-rose-200');
+                feedbackBox.innerHTML = `
+                    <div class="flex items-start">
+                        <i class="fa-solid fa-lightbulb text-rose-500 text-3xl mr-4 mt-1"></i>
+                        <div>
+                            <strong class="block mb-1 text-xl">Nesten!</strong>
+                            <p class="text-rose-800">${myth.feedback}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            nextBtn.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // Seksualitet FAQ
+        // ==========================================
+        let faqRead = 0;
+        let faqIds = [];
+
+        function initFaqHub(container) {
+            faqRead = 0;
+            faqIds = [];
+            
+            container.innerHTML = `
+                <div id="faq-phase-1" class="w-full max-w-4xl fade-in mx-auto">
+                    <div class="text-center mb-8">
+                        <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm">
+                            <i class="fa-solid fa-rainbow"></i>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">Seksualitet & Identitet</h3>
+                        <p class="text-slate-600 mb-6 max-w-2xl mx-auto">Et trygt sted for faktabasert info og ting mange lurer på. Velg et tema under for å lære mer. Les minst 4 temaer for å kunne fullføre oppdraget.</p>
+                        
+                        <div class="max-w-md mx-auto bg-slate-200 rounded-full h-3 mb-2 overflow-hidden">
+                            <div id="faq-progress-bar" class="bg-indigo-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p id="faq-progress-text" class="text-sm font-bold text-indigo-600">Lest: 0 / 4</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+                        ${currentTopic.articles.map((art) => `
+                            <div id="faq-btn-${art.id}" onclick="openFaq('${art.id}')" class="clinic-card bg-white border-2 border-slate-200 rounded-2xl p-4 text-center flex flex-col items-center justify-center min-h-[160px] relative overflow-hidden">
+                                <div id="faq-check-${art.id}" class="absolute top-2 right-2 text-emerald-500 hidden"><i class="fa-solid fa-circle-check text-xl"></i></div>
+                                <div class="w-12 h-12 ${art.bg} ${art.color} rounded-full flex items-center justify-center text-2xl mb-3 transition-transform">
+                                    <i class="fa-solid ${art.icon}"></i>
+                                </div>
+                                <span class="font-bold text-slate-700 text-sm sm:text-base leading-tight">${art.title}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div id="faq-reflection-container" class="hidden pt-6 border-t border-slate-200 text-left mb-6 fade-in max-w-2xl mx-auto">
+                        <label for="faq-reflection" class="block text-base font-bold text-indigo-900 mb-1">Kort refleksjon:</label>
+                        <p class="text-sm text-slate-600 mb-3 italic">Hva tenker du er det aller viktigste å huske på når det gjelder grenser og samtykke?</p>
+                        <textarea id="faq-reflection" rows="3" class="w-full p-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-700 text-sm" placeholder="Skriv svaret ditt her..." oninput="checkReflection('faq-reflection', 'finish-faq-btn')"></textarea>
+                        
+                        <button id="finish-faq-btn" disabled onclick="completeActivity()" class="w-full mt-4 bg-slate-300 text-slate-500 font-bold py-4 px-8 rounded-xl shadow-md transition cursor-not-allowed">
+                            <i class="fa-solid fa-lock mr-2"></i> Skriv refleksjon for å fullføre
+                        </button>
+                    </div>
+                </div>
+
+                <div id="faq-article-view" class="hidden w-full max-w-3xl fade-in mx-auto"></div>
+            `;
+        }
+
+        function openFaq(id) {
+            const article = currentTopic.articles.find(a => a.id === id);
+            
+            if (!faqIds.includes(id)) {
+                faqIds.push(id);
+                faqRead++;
+                
+                document.getElementById(`faq-check-${id}`).classList.remove('hidden');
+                document.getElementById(`faq-btn-${id}`).classList.add('border-emerald-200', 'bg-emerald-50');
+                
+                let progress = Math.min((faqRead / 4) * 100, 100);
+                document.getElementById('faq-progress-bar').style.width = `${progress}%`;
+                document.getElementById('faq-progress-text').innerText = `Lest: ${faqRead} / 4`;
+
+                if (faqRead >= 4) {
+                    document.getElementById('faq-reflection-container').classList.remove('hidden');
+                }
+            }
+
+            document.getElementById('faq-phase-1').classList.add('hidden');
+            const view = document.getElementById('faq-article-view');
+            view.classList.remove('hidden');
+            
+            view.innerHTML = `
+                <button onclick="closeFaq()" class="text-slate-500 hover:text-indigo-600 font-bold mb-6 flex items-center transition">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Tilbake til oversikten
+                </button>
+                
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 ${article.bg} rounded-bl-full opacity-50 -z-10"></div>
+                    
+                    <div class="flex items-center mb-6 border-b border-slate-100 pb-6">
+                        <div class="w-16 h-16 ${article.bg} ${article.color} rounded-2xl flex items-center justify-center text-3xl mr-5 shadow-sm">
+                            <i class="fa-solid ${article.icon}"></i>
+                        </div>
+                        <h2 class="text-3xl font-extrabold text-slate-800">${article.title}</h2>
+                    </div>
+                    
+                    <div class="prose prose-lg prose-indigo text-slate-700 leading-relaxed">
+                        ${article.content}
+                    </div>
+                </div>
+                
+                <button onclick="closeFaq()" class="w-full mt-6 bg-slate-800 text-white font-bold py-4 rounded-xl shadow-md hover:bg-slate-700 transition">
+                    Har forstått - Tilbake
+                </button>
+            `;
+        }
+
+        function closeFaq() {
+            document.getElementById('faq-article-view').classList.add('hidden');
+            document.getElementById('faq-phase-1').classList.remove('hidden');
+        }
+
+        // --- OPPSTART ---
+        window.onload = () => { document.getElementById('user-name-input').focus(); };
+
+    </script>
+</body>
+</html>
